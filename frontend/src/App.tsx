@@ -4,13 +4,13 @@ import { BatchTable } from './components/BatchTable';
 import { DropZone } from './components/DropZone';
 import { ImageViewer } from './components/ImageViewer';
 import { ResultPanel } from './components/ResultPanel';
-import { exportUrl, getBatch, startBatch, uploadMaster } from './lib/api';
+import { exportUrl, getBatch, getPackBatch, packBatchZipUrl, startBatch, startPackBatch, uploadMaster } from './lib/api';
 import { commonIssues, statusCounts } from './lib/summary';
 import type { AnalysisResult } from './types/qc';
 import { statusLabel } from './lib/labels';
 import './styles.css';
 
-type SortKey = 'overall_score' | 'status' | 'noise_sigma' | 'high_frequency' | 'edge_halo' | 'white_balance' | 'contrast' | 'exposure';
+type SortKey = 'overall_score' | 'status' | 'noise_sigma' | 'high_frequency' | 'edge_halo' | 'white_balance' | 'contrast' | 'exposure' | 'reconstruction_need';
 
 export default function App() {
   const [files, setFiles] = useState<File[]>([]);
@@ -25,6 +25,11 @@ export default function App() {
   const [filter, setFilter] = useState('ALL');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [error, setError] = useState('');
+  const [activeView, setActiveView] = useState('original');
+  const [packJobId, setPackJobId] = useState('');
+  const [packTotal, setPackTotal] = useState(0);
+  const [packDone, setPackDone] = useState(0);
+  const [packRunning, setPackRunning] = useState(false);
   const sceneId = useMemo(() => `ui-${crypto.randomUUID()}`, []);
   const counts = statusCounts(results);
   const issues = commonIssues(results);
@@ -62,6 +67,52 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [jobId, running]);
 
+  useEffect(() => {
+    if (!packJobId || !packRunning) return;
+    const timer = window.setInterval(async () => {
+      const status = await getPackBatch(packJobId);
+      setPackDone(status.completed);
+      if (jobId) {
+        const refreshed = await getBatch(jobId);
+        const next = refreshed.results || [];
+        setResults(next);
+        setSelected((old) => next.find((r) => r.analysis_id === old?.analysis_id) || old);
+      }
+      if (status.status === 'DONE') {
+        setPackRunning(false);
+        window.clearInterval(timer);
+      }
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [packJobId, packRunning, jobId]);
+
+  const packViews = useMemo(() => {
+    const pack = selected?.reconstruction_pack as { outputs?: Record<string, string> } | undefined;
+    const outputs = pack?.outputs || {};
+    return {
+      recon_flat: outputs.flat,
+      recon_line_clean: outputs.line_clean,
+      recon_depth: outputs.depth,
+      recon_clay: outputs.clay,
+    };
+  }, [selected]);
+
+  async function generateNeededPacks() {
+    if (!jobId) return;
+    setError('');
+    setPackRunning(true);
+    setPackDone(0);
+    try {
+      const job = await startPackBatch(jobId);
+      setPackJobId(job.job_id);
+      setPackTotal(job.total);
+      if (job.total === 0) setPackRunning(false);
+    } catch (err) {
+      setPackRunning(false);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   return (
     <main>
       <div className="layout">
@@ -86,14 +137,28 @@ export default function App() {
               <a href={exportUrl(jobId, 'html')}><Download size={16} /> HTML</a>
             </section>
           )}
+          {jobId && !running && (
+            <section className="exports recon-exports">
+              <button onClick={generateNeededPacks} disabled={packRunning}><Download size={16} /> 批量生成重建包</button>
+              {packJobId && !packRunning && <a href={packBatchZipUrl(packJobId)}><Download size={16} /> 下载全部重建包</a>}
+            </section>
+          )}
+          {packRunning && <div className="progress"><span style={{ width: `${packTotal ? (packDone / packTotal) * 100 : 0}%` }} /><b>生成重建包 {packDone} / {packTotal}</b></div>}
           <button className="settings" onClick={() => setSettingsOpen((v) => !v)}><Settings2 size={16} /> 质检参数</button>
           {settingsOpen && <Calibration />}
         </div>
         <div className="center">
-          <ImageViewer result={selected} />
+          <ImageViewer result={selected} packViews={packViews} activeView={activeView} onViewChange={setActiveView} />
           <BatchTable results={results} selectedId={selected?.analysis_id} onSelect={setSelected} sort={sort} onSort={setSort} filter={filter} onFilter={setFilter} />
         </div>
-        <ResultPanel result={selected} />
+        <ResultPanel
+          result={selected}
+          onResultUpdate={(next) => {
+            setSelected(next);
+            setResults((items) => items.map((item) => item.analysis_id === next.analysis_id ? next : item));
+          }}
+          onPreviewPack={setActiveView}
+        />
       </div>
     </main>
   );

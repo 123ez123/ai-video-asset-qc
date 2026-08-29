@@ -26,11 +26,27 @@ export type AnalysisResult = {
   risks: { type: string; severity: string; message: string }[];
   top_risks: string[];
   recommendations: string[];
+  reconstruction_need: 'NONE' | 'OPTIONAL' | 'RECOMMENDED' | 'STRONGLY_RECOMMENDED';
+  reconstruction_reason: string;
+  reconstruction_pack: ReconstructionPack | Record<string, never>;
   visualizations: Record<string, string>;
   engine_version: string;
   config_version: string;
   timestamp: string;
   cache_hit: boolean;
+};
+
+export type ReconstructionPack = {
+  analysis_id: string;
+  reconstruction_need: string;
+  status: 'NOT_STARTED' | 'NOT_NEEDED' | 'COMPLETED' | 'PARTIAL' | 'FAILED' | 'GENERATING';
+  engine_version?: string;
+  config_version?: string;
+  depth_model?: string;
+  device?: { id: string; label: string; available: boolean };
+  outputs: Record<string, string>;
+  errors?: Record<string, string>;
+  zip?: string | null;
 };
 
 export type BatchResponse = {

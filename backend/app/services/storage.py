@@ -12,10 +12,11 @@ VIS_DIR = DATA_DIR / "visualizations"
 ANALYSIS_DIR = DATA_DIR / "analyses"
 MASTER_DIR = DATA_DIR / "masters"
 EXPORT_DIR = DATA_DIR / "exports"
+RECON_DIR = DATA_DIR / "reconstruction"
 
 
 def ensure_dirs() -> None:
-    for d in [UPLOAD_DIR, VIS_DIR, ANALYSIS_DIR, MASTER_DIR, EXPORT_DIR]:
+    for d in [UPLOAD_DIR, VIS_DIR, ANALYSIS_DIR, MASTER_DIR, EXPORT_DIR, RECON_DIR]:
         d.mkdir(parents=True, exist_ok=True)
 
 

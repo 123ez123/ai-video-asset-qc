@@ -1,5 +1,7 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, Info } from 'lucide-react';
-import type { AnalysisResult, MetricResult } from '../types/qc';
+import { AlertTriangle, CheckCircle2, CircleSlash, Copy, Download, Info, Wand2 } from 'lucide-react';
+import { useState } from 'react';
+import { generatePack, getAnalysis, packZipUrl } from '../lib/api';
+import type { AnalysisResult, MetricResult, ReconstructionPack } from '../types/qc';
 import { statusLabel } from '../lib/labels';
 
 function metricIcon(metric: MetricResult) {
@@ -8,7 +10,9 @@ function metricIcon(metric: MetricResult) {
   return <AlertTriangle size={16} />;
 }
 
-export function ResultPanel({ result }: { result?: AnalysisResult }) {
+export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?: AnalysisResult; onResultUpdate?: (result: AnalysisResult) => void; onPreviewPack?: (view: string) => void }) {
+  const [generating, setGenerating] = useState(false);
+  const [copyState, setCopyState] = useState('');
   if (!result) {
     return (
       <aside className="panel muted">
@@ -16,6 +20,35 @@ export function ResultPanel({ result }: { result?: AnalysisResult }) {
         <p>上传图片后，这里会显示总分、主要风险和处理建议。</p>
       </aside>
     );
+  }
+  const pack = result.reconstruction_pack as ReconstructionPack | undefined;
+  const packStatus = pack?.status || (result.reconstruction_need === 'NONE' ? 'NOT_NEEDED' : 'NOT_STARTED');
+  async function handleGenerate() {
+    setGenerating(true);
+    try {
+      await generatePack(result!.analysis_id);
+      onResultUpdate?.(await getAnalysis(result!.analysis_id));
+    } finally {
+      setGenerating(false);
+    }
+  }
+  async function copyAsset(url?: string) {
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      if (navigator.clipboard && 'write' in navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        setCopyState('已复制图片');
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${location.origin}${url}`);
+        setCopyState('已复制图片地址');
+      } else {
+        setCopyState('当前浏览器不支持复制');
+      }
+    } catch {
+      setCopyState('复制失败，请使用下载');
+    }
   }
   return (
     <aside className="panel">
@@ -55,6 +88,46 @@ export function ResultPanel({ result }: { result?: AnalysisResult }) {
       <ul className="recommendations">
         {(result.recommendations.length ? result.recommendations : ['当前没有需要优先处理的问题。']).map((r) => <li key={r}>{r}</li>)}
       </ul>
+      {result.reconstruction_need !== 'NONE' && (
+        <section className="reconstruction">
+          <h3>建议操作</h3>
+          <p>{result.reconstruction_reason}</p>
+          {packStatus === 'NOT_STARTED' && (
+            <button onClick={handleGenerate} disabled={generating}>
+              <Wand2 size={16} /> {generating ? '生成中' : '生成重建辅助图'}
+            </button>
+          )}
+          {(packStatus === 'COMPLETED' || packStatus === 'PARTIAL') && pack?.outputs && (
+            <details open>
+              <summary><span>重建辅助图</span><b>{statusLabel(packStatus)}</b></summary>
+              <div className="pack-grid">
+                {[
+                  ['flat', 'Flat'],
+                  ['line_clean', '线稿'],
+                  ['depth', '深度'],
+                  ['clay', '灰模'],
+                ].map(([key, label]) => pack.outputs[key] && (
+                  <button key={key} onClick={() => onPreviewPack?.(`recon_${key}`)}>{label}</button>
+                ))}
+              </div>
+              <div className="pack-actions">
+                {Object.entries(pack.outputs).map(([key, url]) => (
+                  <a key={key} href={url} download><Download size={14} /> {downloadLabel(key)}</a>
+                ))}
+                <a href={packZipUrl(result.analysis_id)}><Download size={14} /> 下载整包</a>
+                <button onClick={() => copyAsset(pack.outputs.flat || Object.values(pack.outputs)[0])}><Copy size={14} /> 复制图片</button>
+              </div>
+              {copyState && <small>{copyState}</small>}
+              {pack.errors && Object.keys(pack.errors).length > 0 && <small>部分生成失败：{Object.values(pack.errors).join('；')}</small>}
+            </details>
+          )}
+          {packStatus === 'FAILED' && <div className="error">重建辅助图生成失败，请查看后端错误。</div>}
+        </section>
+      )}
     </aside>
   );
+}
+
+function downloadLabel(key: string) {
+  return { flat: '下载 Flat', line_clean: '下载线稿', depth: '下载深度', clay: '下载灰模' }[key] || `下载 ${key}`;
 }

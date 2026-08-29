@@ -44,6 +44,8 @@ h3 { margin: 10px 0 8px; font-size: 13px; color: #bac7d6; letter-spacing: 0; }
 .error { border: 1px solid #8c3439; background: #351719; color: #ffc2be; border-radius: 5px; padding: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .exports { display: grid; grid-template-columns: repeat(3, 1fr); }
 .exports a { justify-content: center; }
+.recon-exports { grid-template-columns: 1fr; }
+.recon-exports a, .recon-exports button { justify-content: center; }
 .settings { width: 100%; justify-content: center; }
 .calibration textarea { width: 100%; height: 220px; resize: vertical; background: #0d1116; color: #dfe7f0; border: 1px solid #354150; border-radius: 5px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .center { display: grid; grid-template-rows: minmax(340px, 1fr) 280px; gap: 14px; min-width: 0; }
@@ -84,6 +86,11 @@ summary.na { color: #9aa7b7; }
 details p { margin: 10px 0 6px; color: #d8e1eb; line-height: 1.45; }
 details small, details em { display: block; color: #9ca8b8; font-style: normal; line-height: 1.45; }
 .recommendations li, .risks li { margin: 5px 0; line-height: 1.4; }
+.reconstruction { margin-top: 12px; border-top: 1px solid #303946; padding-top: 10px; }
+.reconstruction p { color: #d7e0ea; line-height: 1.45; margin: 8px 0; }
+.pack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+.pack-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pack-actions a, .pack-actions button { justify-content: center; min-height: 30px; font-size: 12px; }
 .batch { overflow: auto; min-height: 0; }
 .batch-actions { justify-content: space-between; padding: 10px; border-bottom: 1px solid #2c3440; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }

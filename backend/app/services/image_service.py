@@ -11,6 +11,7 @@ import numpy as np
 from app.models.schemas import AnalysisResult, ImageInfo, MetricResult
 from app.qc import QC_ENGINE_VERSION
 from app.qc import brisque, contrast, edge_halo, exposure, flat_noise, high_frequency, noise_sigma, scorer, temporal_risk, visuals, white_balance
+from app.reconstruction.scorer import reconstruction_need
 from app.services.storage import ANALYSIS_DIR, MASTER_DIR, UPLOAD_DIR, VIS_DIR, ensure_dirs, read_json, write_json
 from app.utils.config import load_config
 from app.utils.image_utils import decode_image, resize_for_analysis, save_png, sha256_bytes
@@ -132,6 +133,7 @@ def analyze_image(data: bytes, filename: str, batch_id: str | None = None, scene
 
     overall = scorer.weighted_overall(metrics, cfg)
     status, risks = scorer.apply_status(overall, metrics, cfg)
+    need, need_reason = reconstruction_need(metrics, cfg)
     scores = {m.key: (round(m.score, 1) if m.score is not None else None) for m in metrics}
     scores["overall"] = overall
     result = AnalysisResult(
@@ -150,6 +152,9 @@ def analyze_image(data: bytes, filename: str, batch_id: str | None = None, scene
         risks=risks,
         top_risks=scorer.top_risks(metrics),
         recommendations=scorer.recommendations(metrics),
+        reconstruction_need=need,
+        reconstruction_reason=need_reason,
+        reconstruction_pack={},
         visualizations=visual_paths,
         engine_version=QC_ENGINE_VERSION,
         config_version=cfg["config_version"],

@@ -1,0 +1,2 @@
+RECONSTRUCTION_ENGINE_VERSION = "0.1.0"
+DEPTH_MODEL_VERSION = "opencv_depth_proxy_v0.1"

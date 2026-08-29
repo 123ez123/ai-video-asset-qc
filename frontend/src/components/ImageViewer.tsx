@@ -13,11 +13,18 @@ const views = [
   ['difference', '与参考差异'],
 ] as const;
 
-export function ImageViewer({ result }: { result?: AnalysisResult }) {
+export function ImageViewer({ result, packViews = {}, activeView, onViewChange }: { result?: AnalysisResult; packViews?: Record<string, string>; activeView?: string; onViewChange?: (view: string) => void }) {
   const [view, setView] = useState('original');
+  const currentView = activeView || view;
   const [zoom, setZoom] = useState('fit');
-  const available = useMemo(() => views.filter(([key]) => result?.visualizations[key]), [result]);
-  const src = result?.visualizations[view] || result?.visualizations.original;
+  const packLabels = [
+    ['recon_flat', 'Flat 辅助图'],
+    ['recon_line_clean', '干净线稿'],
+    ['recon_depth', '深度图'],
+    ['recon_clay', '灰模图'],
+  ] as const;
+  const available = useMemo(() => [...views.filter(([key]) => result?.visualizations[key]), ...packLabels.filter(([key]) => packViews[key])], [result, packViews]);
+  const src = packViews[currentView] || result?.visualizations[currentView] || result?.visualizations.original;
   const zoomClass = zoom === 'fit' ? 'fit' : `z${zoom}`;
 
   return (
@@ -25,7 +32,7 @@ export function ImageViewer({ result }: { result?: AnalysisResult }) {
       <div className="viewer-top">
         <div className="segmented">
           {available.map(([key, label]) => (
-            <button key={key} className={view === key ? 'active' : ''} onClick={() => setView(key)}>
+            <button key={key} className={currentView === key ? 'active' : ''} onClick={() => { setView(key); onViewChange?.(key); }}>
               {label}
             </button>
           ))}
@@ -42,8 +49,8 @@ export function ImageViewer({ result }: { result?: AnalysisResult }) {
       <div className="canvas">
         {src ? (
           <>
-            {view !== 'original' && <div className="legend"><span />低风险 <b />高风险</div>}
-            <img className={zoomClass} src={src} alt={view} draggable={false} />
+            {currentView !== 'original' && !currentView.startsWith('recon_') && <div className="legend"><span />低风险 <b />高风险</div>}
+            <img className={zoomClass} src={src} alt={currentView} draggable={false} />
           </>
         ) : (
           <div className="empty">

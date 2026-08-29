@@ -37,3 +37,11 @@ normalization:
   exposure_dark_p50: 0.22
   exposure_bright_p50: 0.78
   temporal_bad: 0.025
+reconstruction:
+  config_version: 0.1.0-local
+  need:
+    optional_score: 75
+    recommended_score: 55
+    strong_score: 35
+    strong_count: 2
+    warning_count_recommended: 2

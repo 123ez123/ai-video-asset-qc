@@ -46,6 +46,9 @@ class AnalysisResult(BaseModel):
     risks: list[Risk]
     top_risks: list[str]
     recommendations: list[str]
+    reconstruction_need: str = "NONE"
+    reconstruction_reason: str = ""
+    reconstruction_pack: dict = Field(default_factory=dict)
     visualizations: dict[str, str]
     engine_version: str
     config_version: str
