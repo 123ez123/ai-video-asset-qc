@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import ssl
 import sys
 import time
 import urllib.request
@@ -11,6 +13,7 @@ from pathlib import Path
 from threading import Lock
 
 import cv2
+import certifi
 import imageio.v2 as imageio
 import numpy as np
 
@@ -115,7 +118,12 @@ def _ensure_checkpoint() -> Path:
     checkpoint = checkpoint_dir / CHECKPOINT_NAME
     if checkpoint.exists() and checkpoint.stat().st_size > 10_000_000:
         return checkpoint
-    urllib.request.urlretrieve(CHECKPOINT_URL, checkpoint)
+    # Mac/Windows 上 Python 的系统证书环境不完全一致；使用 certifi 可以减少首次下载权重时的证书错误。
+    context = ssl.create_default_context(cafile=certifi.where())
+    temp_path = checkpoint.with_suffix(".tmp")
+    with urllib.request.urlopen(CHECKPOINT_URL, context=context, timeout=120) as response, temp_path.open("wb") as fh:
+        shutil.copyfileobj(response, fh)
+    temp_path.replace(checkpoint)
     return checkpoint
 
 
