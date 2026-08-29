@@ -22,8 +22,10 @@ def generate(rgb: np.ndarray) -> np.ndarray:
         gx = cv2.Sobel(channel, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(channel, cv2.CV_32F, 0, 1, ksize=3)
         color_mag += cv2.magnitude(gx, gy)
-    strong = (color_mag > np.percentile(color_mag, 91.5)).astype(np.uint8) * 255
-    edges = cv2.bitwise_or(cv2.bitwise_and(edges, strong), cv2.morphologyEx(strong, cv2.MORPH_GRADIENT, np.ones((2, 2), np.uint8)))
+    norm_mag = cv2.normalize(color_mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    color_edges = cv2.Canny(norm_mag, 38, 118, L2gradient=True)
+    strong = (color_mag > np.percentile(color_mag, 90)).astype(np.uint8) * 255
+    edges = cv2.bitwise_or(cv2.bitwise_and(edges, strong), cv2.bitwise_and(color_edges, strong))
 
     # 先强降噪再连通域筛选，避免把压缩噪点和脏纹理误判成线稿。
     num, labels, stats, _ = cv2.connectedComponentsWithStats(edges, 8)
@@ -45,10 +47,10 @@ def generate(rgb: np.ndarray) -> np.ndarray:
             gy = cv2.Sobel(channel, cv2.CV_32F, 0, 1, ksize=3)
             mag += cv2.magnitude(gx, gy)
         cleaned = (mag > np.percentile(mag, 92)).astype(np.uint8) * 255
-    cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8))
+    cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, np.ones((2, 1), np.uint8))
     cleaned = _remove_speckles(cleaned)
+    cleaned = _thin(cleaned)
     line = 255 - cleaned
-    line = cv2.GaussianBlur(line, (0, 0), 0.35)
     return np.dstack([line, line, line])
 
 
@@ -63,3 +65,34 @@ def _remove_speckles(mask: np.ndarray) -> np.ndarray:
         if area >= min_area and max(width, height) >= 7:
             out[labels == idx] = 255
     return out
+
+
+def _thin(mask: np.ndarray) -> np.ndarray:
+    # 线稿要像铅笔线，不能像粗描边；用轻量骨架化把边缘压回 1 像素附近。
+    img = (mask > 0).astype(np.uint8)
+    changed = True
+    while changed:
+        changed = False
+        for step in (0, 1):
+            to_remove: list[tuple[int, int]] = []
+            rows, cols = img.shape
+            for y in range(1, rows - 1):
+                for x in range(1, cols - 1):
+                    if img[y, x] == 0:
+                        continue
+                    p2, p3, p4 = img[y - 1, x], img[y - 1, x + 1], img[y, x + 1]
+                    p5, p6, p7 = img[y + 1, x + 1], img[y + 1, x], img[y + 1, x - 1]
+                    p8, p9 = img[y, x - 1], img[y - 1, x - 1]
+                    neighbors = [p2, p3, p4, p5, p6, p7, p8, p9]
+                    count = int(sum(neighbors))
+                    transitions = sum(1 for a, b in zip(neighbors, neighbors[1:] + neighbors[:1]) if a == 0 and b == 1)
+                    if 2 <= count <= 6 and transitions == 1:
+                        if step == 0 and p2 * p4 * p6 == 0 and p4 * p6 * p8 == 0:
+                            to_remove.append((y, x))
+                        if step == 1 and p2 * p4 * p8 == 0 and p2 * p6 * p8 == 0:
+                            to_remove.append((y, x))
+            if to_remove:
+                changed = True
+                for y, x in to_remove:
+                    img[y, x] = 0
+    return (img * 255).astype(np.uint8)
