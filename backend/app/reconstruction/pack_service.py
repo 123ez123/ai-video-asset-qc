@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import uuid
 import zipfile
 import csv
@@ -10,15 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 
-import cv2
-
 from app.reconstruction import DEPTH_MODEL_VERSION, RECONSTRUCTION_ENGINE_VERSION
 from app.reconstruction import clay, depth, flat, line
 from app.reconstruction.device import detect_device
 from app.services.image_service import get_analysis
-from app.services.storage import ANALYSIS_DIR, RECON_DIR, VIS_DIR, read_json, write_json
+from app.services.storage import ANALYSIS_DIR, RECON_DIR, UPLOAD_DIR, VIS_DIR, read_json, write_json
 from app.utils.config import load_config
-from app.utils.image_utils import save_png
+from app.utils.image_utils import decode_image, resize_for_analysis, save_png
 
 
 PACK_JOBS: dict[str, dict] = {}
@@ -63,13 +60,7 @@ def generate_pack(analysis_id: str) -> dict:
 
     pack_dir = _pack_dir(analysis_id)
     pack_dir.mkdir(parents=True, exist_ok=True)
-    src = VIS_DIR / analysis_id / "original.png"
-    if not src.exists():
-        raise FileNotFoundError("original visualization not found")
-    bgr = cv2.imread(str(src), cv2.IMREAD_COLOR)
-    if bgr is None:
-        raise ValueError("cannot read original visualization")
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    rgb = _source_rgb(analysis_id, int(cfg.get("reconstruction", {}).get("max_side", 2048)))
 
     outputs: dict[str, str] = {}
     errors: dict[str, str] = {}
@@ -99,7 +90,7 @@ def generate_pack(analysis_id: str) -> dict:
     except Exception as exc:
         errors["clay"] = str(exc)
 
-    shutil.copyfile(src, pack_dir / "original.png")
+    save_png(pack_dir / "original.png", rgb)
     write_json(pack_dir / "qc.json", result.model_dump())
     status = "COMPLETED" if len(outputs) == 4 else ("PARTIAL" if outputs else "FAILED")
     metadata = {
@@ -119,6 +110,18 @@ def generate_pack(analysis_id: str) -> dict:
     write_json(_metadata_path(analysis_id), metadata)
     _write_pack_to_analysis(analysis_id, metadata)
     return metadata
+
+
+def _source_rgb(analysis_id: str, max_side: int):
+    candidates = sorted(UPLOAD_DIR.glob(f"{analysis_id}_*"))
+    if candidates:
+        rgb, _ = decode_image(candidates[0].read_bytes())
+        return resize_for_analysis(rgb, max_side)
+    fallback = VIS_DIR / analysis_id / "original.png"
+    if fallback.exists():
+        rgb, _ = decode_image(fallback.read_bytes())
+        return rgb
+    raise FileNotFoundError("original uploaded image not found")
 
 
 def _write_pack_to_analysis(analysis_id: str, pack: dict) -> None:

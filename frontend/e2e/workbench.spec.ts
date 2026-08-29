@@ -61,16 +61,18 @@ test('browser can preview and download a reconstruction pack', async ({ page }) 
   if (await generateButton.isVisible()) {
     await generateButton.click();
   }
-  await expect(page.getByText('重建辅助图', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('重建参考图', { exact: true })).toBeVisible({ timeout: 20000 });
 
-  for (const name of ['Flat', '线稿', '深度', '灰模']) {
-    await page.getByRole('button', { name, exact: true }).click();
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  const resultPanel = page.getByRole('complementary');
+  for (const name of ['平涂', '线稿', '明暗深度', '白模参考']) {
+    await resultPanel.getByRole('button', { name, exact: true }).click();
+    await expect(resultPanel.getByRole('button', { name, exact: true })).toBeVisible();
   }
 
   const single = page.waitForEvent('download');
-  await page.getByRole('link', { name: /下载 Flat/ }).click();
-  expect((await single).suggestedFilename()).toMatch(/flat|Flat|png/i);
+  await page.getByText('单张下载 / 备用 ZIP').click();
+  await page.getByRole('link', { name: /下载平涂/ }).click();
+  expect((await single).suggestedFilename()).toMatch(/flat|png/i);
 
   await page.getByRole('button', { name: /复制图片/ }).click();
   await expect(page.getByText(/已复制图片|已复制图片地址|当前浏览器不支持复制|复制失败/)).toBeVisible();

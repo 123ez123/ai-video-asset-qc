@@ -111,25 +111,31 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
           )}
           {(packStatus === 'COMPLETED' || packStatus === 'PARTIAL') && pack?.outputs && (
             <details open>
-              <summary><span>重建辅助图</span><b>{statusLabel(packStatus)}</b></summary>
+              <summary><span>重建参考图</span><b>{statusLabel(packStatus)}</b></summary>
               <div className="pack-grid">
                 {[
-                  ['flat', 'Flat'],
+                  ['flat', '平涂'],
                   ['line_clean', '线稿'],
-                  ['depth', '深度'],
-                  ['clay', '灰模'],
+                  ['depth', '明暗深度'],
+                  ['clay', '白模参考'],
                 ].map(([key, label]) => pack.outputs[key] && (
                   <button key={key} onClick={() => onPreviewPack?.(`recon_${key}`)}>{label}</button>
                 ))}
               </div>
+              <small>深度和白模是本地参考图，不等于 AI 真深度。</small>
               <div className="pack-actions">
                 <button onClick={handleSaveFolder}><Download size={14} /> 保存到文件夹</button>
-                {Object.entries(pack.outputs).map(([key, url]) => (
-                  <a key={key} href={url} download><Download size={14} /> {downloadLabel(key)}</a>
-                ))}
-                <a href={packZipUrl(result.analysis_id)}><Download size={14} /> 备用 ZIP</a>
                 <button onClick={() => copyAsset(pack.outputs.flat || Object.values(pack.outputs)[0])}><Copy size={14} /> 复制图片</button>
               </div>
+              <details className="secondary-downloads">
+                <summary><span>单张下载 / 备用 ZIP</span></summary>
+                <div>
+                  {Object.entries(pack.outputs).map(([key, url]) => (
+                    <a key={key} href={url} download><Download size={14} /> {downloadLabel(key)}</a>
+                  ))}
+                  <a href={packZipUrl(result.analysis_id)}><Download size={14} /> 备用 ZIP</a>
+                </div>
+              </details>
               {saveState && <small>{saveState}</small>}
               {copyState && <small>{copyState}</small>}
               {pack.errors && Object.keys(pack.errors).length > 0 && <small>部分生成失败：{Object.values(pack.errors).join('；')}</small>}
@@ -143,5 +149,5 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
 }
 
 function downloadLabel(key: string) {
-  return { flat: '下载 Flat', line_clean: '下载线稿', depth: '下载深度', clay: '下载灰模' }[key] || `下载 ${key}`;
+  return { flat: '下载平涂', line_clean: '下载线稿', depth: '下载明暗深度', clay: '下载白模参考' }[key] || `下载 ${key}`;
 }

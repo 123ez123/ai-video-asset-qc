@@ -38,7 +38,8 @@ normalization:
   exposure_bright_p50: 0.78
   temporal_bad: 0.025
 reconstruction:
-  config_version: 0.1.0-local
+  config_version: 0.2.0-original-source
+  max_side: 2048
   need:
     optional_score: 75
     recommended_score: 55

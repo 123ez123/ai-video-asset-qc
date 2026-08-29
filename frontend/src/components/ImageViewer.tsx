@@ -18,10 +18,10 @@ export function ImageViewer({ result, packViews = {}, activeView, onViewChange }
   const currentView = activeView || view;
   const [zoom, setZoom] = useState('fit');
   const packLabels = [
-    ['recon_flat', 'Flat 辅助图'],
-    ['recon_line_clean', '干净线稿'],
-    ['recon_depth', '深度图'],
-    ['recon_clay', '灰模图'],
+    ['recon_flat', '平涂图'],
+    ['recon_line_clean', '线稿图'],
+    ['recon_depth', '明暗深度'],
+    ['recon_clay', '白模参考'],
   ] as const;
   const available = useMemo(() => [...views.filter(([key]) => result?.visualizations[key]), ...packLabels.filter(([key]) => packViews[key])], [result, packViews]);
   const src = packViews[currentView] || result?.visualizations[currentView] || result?.visualizations.original;
