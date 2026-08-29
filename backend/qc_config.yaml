@@ -38,7 +38,7 @@ normalization:
   exposure_bright_p50: 0.78
   temporal_bad: 0.025
 reconstruction:
-  config_version: 0.3.0-ai-depth
+  config_version: 0.3.1-ai-depth-mps-fix
   max_side: 2048
   depth:
     provider: depth_anything_v2_small_hf

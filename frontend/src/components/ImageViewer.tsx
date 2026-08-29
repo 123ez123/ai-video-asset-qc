@@ -1,6 +1,6 @@
 import { Maximize, MoveHorizontal } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { AnalysisResult } from '../types/qc';
+import type { AnalysisResult, ReconstructionPack } from '../types/qc';
 
 const views = [
   ['original', '原图'],
@@ -17,10 +17,12 @@ export function ImageViewer({ result, packViews = {}, activeView, onViewChange }
   const [view, setView] = useState('original');
   const currentView = activeView || view;
   const [zoom, setZoom] = useState('fit');
+  const pack = result?.reconstruction_pack as ReconstructionPack | undefined;
+  const depthLabel = pack?.depth_info?.kind === 'ai_relative_depth' ? 'AI 深度图' : '明暗参考';
   const packLabels = [
     ['recon_flat', '平涂图'],
     ['recon_line_clean', '线稿图'],
-    ['recon_depth', '深度图'],
+    ['recon_depth', depthLabel],
     ['recon_clay', '白模参考'],
   ] as const;
   const available = useMemo(() => [...views.filter(([key]) => result?.visualizations[key]), ...packLabels.filter(([key]) => packViews[key])], [result, packViews]);

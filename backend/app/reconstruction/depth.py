@@ -20,25 +20,37 @@ def generate_ai(rgb: np.ndarray, max_side: int = 1024) -> tuple[np.ndarray, dict
         raise RuntimeError("AI depth disabled by QC_DISABLE_AI_DEPTH=1")
     work = _resize_for_depth(rgb, max_side)
     image = Image.fromarray(work)
-    device = _torch_device()
-    processor, model = _load_model(device)
-    inputs = processor(images=image, return_tensors="pt").to(device)
-    with torch.inference_mode():
-        outputs = model(**inputs)
-    outputs.predicted_depth = outputs.predicted_depth.detach().cpu()
-    # Apple MPS 目前缺少部分 bicubic 上采样算子；推理走 MPS，后处理回 CPU，M1/Windows 都更稳。
-    depth = processor.post_process_depth_estimation(outputs, target_sizes=[(work.shape[0], work.shape[1])])[0]["predicted_depth"]
-    depth_np = depth.detach().float().cpu().numpy()
+    preferred_device = _torch_device()
+    try:
+        depth_np, used_device = _infer_depth(image, work.shape[:2], preferred_device)
+    except NotImplementedError:
+        if preferred_device == "cpu":
+            raise
+        depth_np, used_device = _infer_depth(image, work.shape[:2], "cpu")
+        used_device = f"cpu_after_{preferred_device}_failed"
     out = _normalize_depth(depth_np)
     if work.shape[:2] != rgb.shape[:2]:
         out = cv2.resize(out, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_CUBIC)
     return np.dstack([out, out, out]), {
         "kind": "ai_relative_depth",
         "model": AI_MODEL_ID,
-        "device": str(device),
+        "device": used_device,
         "max_side": max_side,
         "white_means": "nearer_relative_depth",
     }
+
+
+def _infer_depth(image: Image.Image, target_size: tuple[int, int], device: str) -> tuple[np.ndarray, str]:
+    import torch
+
+    processor, model = _load_model(device)
+    inputs = processor(images=image, return_tensors="pt").to(device)
+    with torch.inference_mode():
+        outputs = model(**inputs)
+    # Apple MPS 目前缺少部分 bicubic 上采样算子；推理走 MPS，深度图放大固定回 CPU 做。
+    predicted = outputs.predicted_depth.detach().float().cpu().unsqueeze(1)
+    depth = torch.nn.functional.interpolate(predicted, size=target_size, mode="bicubic", align_corners=False)
+    return depth.squeeze().numpy(), device
 
 
 def generate(rgb: np.ndarray) -> np.ndarray:

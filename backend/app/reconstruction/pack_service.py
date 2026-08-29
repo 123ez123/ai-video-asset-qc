@@ -54,7 +54,7 @@ def generate_pack(analysis_id: str) -> dict:
     config_version = str(cfg.get("reconstruction", {}).get("config_version", "0.1.0-local"))
     cache_key = _pack_cache_key(result.image_hash, config_version)
     existing = get_pack(analysis_id)
-    if existing.get("cache_key") == cache_key and existing.get("status") in {"COMPLETED", "PARTIAL"}:
+    if existing.get("cache_key") == cache_key and existing.get("status") in {"COMPLETED", "PARTIAL"} and _cache_has_requested_depth(existing, cfg):
         _write_pack_to_analysis(analysis_id, existing)
         return existing
 
@@ -148,6 +148,14 @@ def _generate_depth(rgb, cfg: dict, warnings: dict[str, str]):
         "max_side": max_side,
         "white_means": "estimated_nearer_area_not_true_depth",
     }
+
+
+def _cache_has_requested_depth(pack: dict, cfg: dict) -> bool:
+    provider = str(cfg.get("reconstruction", {}).get("depth", {}).get("provider", "depth_anything_v2_small_hf"))
+    if provider == "depth_anything_v2_small_hf":
+        # 如果之前因为 M1/Windows 设备问题退回了明暗参考，不复用缓存，下一次继续尝试真正 AI 深度。
+        return pack.get("depth_info", {}).get("kind") == "ai_relative_depth"
+    return True
 
 
 def _write_pack_to_analysis(analysis_id: str, pack: dict) -> None:
