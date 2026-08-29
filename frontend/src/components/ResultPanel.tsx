@@ -118,7 +118,6 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
                   ['flat', '平涂'],
                   ['line_clean', '线稿'],
                   ['depth', depthIsAi ? 'AI 深度' : '明暗参考'],
-                  ['clay', '白模参考'],
                 ].map(([key, label]) => pack.outputs[key] && (
                   <button key={key} onClick={() => onPreviewPack?.(`recon_${key}`)}>{label}</button>
                 ))}
@@ -151,5 +150,5 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
 }
 
 function downloadLabel(key: string) {
-  return { flat: '下载平涂', line_clean: '下载线稿', depth: '下载深度图', clay: '下载白模参考' }[key] || `下载 ${key}`;
+  return { flat: '下载平涂', line_clean: '下载线稿', depth: '下载深度图' }[key] || `下载 ${key}`;
 }

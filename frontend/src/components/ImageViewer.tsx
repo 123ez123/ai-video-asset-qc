@@ -23,7 +23,6 @@ export function ImageViewer({ result, packViews = {}, activeView, onViewChange }
     ['recon_flat', '平涂图'],
     ['recon_line_clean', '线稿图'],
     ['recon_depth', depthLabel],
-    ['recon_clay', '白模参考'],
   ] as const;
   const available = useMemo(() => [...views.filter(([key]) => result?.visualizations[key]), ...packLabels.filter(([key]) => packViews[key])], [result, packViews]);
   const src = packViews[currentView] || result?.visualizations[currentView] || result?.visualizations.original;

@@ -38,7 +38,7 @@ normalization:
   exposure_bright_p50: 0.78
   temporal_bad: 0.025
 reconstruction:
-  config_version: 0.4.2-thin-line
+  config_version: 0.5.0-no-clay
   max_side: 2048
   depth:
     provider: depth_anything_v2_small_hf

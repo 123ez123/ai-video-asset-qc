@@ -64,7 +64,7 @@ test('browser can preview and download a reconstruction pack', async ({ page }) 
   await expect(page.getByText('重建参考图', { exact: true })).toBeVisible({ timeout: 20000 });
 
   const resultPanel = page.getByRole('complementary');
-  for (const name of ['平涂', '线稿', '白模参考']) {
+  for (const name of ['平涂', '线稿']) {
     await resultPanel.getByRole('button', { name, exact: true }).click();
     await expect(resultPanel.getByRole('button', { name, exact: true })).toBeVisible();
   }

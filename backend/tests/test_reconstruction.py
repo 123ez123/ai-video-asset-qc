@@ -14,7 +14,7 @@ from PIL import Image
 
 from app.main import app
 from app.models.schemas import MetricResult
-from app.reconstruction import clay, depth, flat, line
+from app.reconstruction import depth, flat, line
 from app.reconstruction.scorer import reconstruction_need
 from app.utils.config import load_config
 
@@ -48,8 +48,7 @@ def test_reconstruction_generators_return_images():
     flat_img = flat.generate(img)
     line_img = line.generate(img)
     depth_img = depth.generate(img)
-    clay_img = clay.generate(depth_img)
-    for out in [flat_img, line_img, depth_img, clay_img]:
+    for out in [flat_img, line_img, depth_img]:
         assert out.shape == img.shape
         assert out.dtype == np.uint8
     assert np.std(line_img) > 0
@@ -78,7 +77,7 @@ def test_pack_service_cache_and_zip():
     assert generated.status_code == 200, generated.text
     pack = generated.json()
     assert pack["status"] == "COMPLETED"
-    assert set(pack["outputs"]) == {"flat", "line_clean", "depth", "clay"}
+    assert set(pack["outputs"]) == {"flat", "line_clean", "depth"}
     again = client.post(f"/api/reconstruction/{analysis['analysis_id']}").json()
     assert again["cache_key"] == pack["cache_key"]
     zip_res = client.get(f"/api/reconstruction/{analysis['analysis_id']}/zip")

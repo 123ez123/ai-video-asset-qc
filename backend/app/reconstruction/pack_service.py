@@ -10,7 +10,7 @@ from pathlib import Path
 from threading import Lock
 
 from app.reconstruction import DEPTH_MODEL_VERSION, RECONSTRUCTION_ENGINE_VERSION
-from app.reconstruction import clay, depth, flat, line
+from app.reconstruction import depth, flat, line
 from app.reconstruction.device import detect_device
 from app.services.image_service import get_analysis
 from app.services.storage import ANALYSIS_DIR, RECON_DIR, UPLOAD_DIR, VIS_DIR, read_json, write_json
@@ -66,7 +66,6 @@ def generate_pack(analysis_id: str) -> dict:
     errors: dict[str, str] = {}
     warnings: dict[str, str] = {}
     device = detect_device()
-    generated_depth = None
     depth_info: dict = {}
     steps = [
         ("flat", "flat.png", lambda: flat.generate(rgb)),
@@ -77,25 +76,15 @@ def generate_pack(analysis_id: str) -> dict:
         try:
             out = fn()
             if key == "depth":
-                generated_depth, depth_info = out
-                out = generated_depth
+                out, depth_info = out
             save_png(pack_dir / filename, out)
             outputs[key] = f"/api/reconstruction/{analysis_id}/asset/{key}"
         except Exception as exc:
             errors[key] = str(exc)
-    try:
-        if generated_depth is None:
-            errors["clay"] = "Depth unavailable; clay skipped."
-        else:
-            out = clay.generate(generated_depth)
-            save_png(pack_dir / "clay.png", out)
-            outputs["clay"] = f"/api/reconstruction/{analysis_id}/asset/clay"
-    except Exception as exc:
-        errors["clay"] = str(exc)
 
     save_png(pack_dir / "original.png", rgb)
     write_json(pack_dir / "qc.json", result.model_dump())
-    status = "COMPLETED" if len(outputs) == 4 else ("PARTIAL" if outputs else "FAILED")
+    status = "COMPLETED" if len(outputs) == 3 else ("PARTIAL" if outputs else "FAILED")
     metadata = {
         "analysis_id": analysis_id,
         "reconstruction_need": result.reconstruction_need,
@@ -166,7 +155,7 @@ def _write_pack_to_analysis(analysis_id: str, pack: dict) -> None:
 
 
 def asset_path(analysis_id: str, kind: str) -> Path:
-    mapping = {"original": "original.png", "flat": "flat.png", "line_clean": "line_clean.png", "depth": "depth.png", "clay": "clay.png", "qc": "qc.json"}
+    mapping = {"original": "original.png", "flat": "flat.png", "line_clean": "line_clean.png", "depth": "depth.png", "qc": "qc.json"}
     if kind not in mapping:
         raise FileNotFoundError(kind)
     path = _pack_dir(analysis_id) / mapping[kind]
@@ -184,7 +173,7 @@ def pack_zip(analysis_id: str) -> Path:
     zip_path = _pack_dir(analysis_id) / f"{safe_name}_reconstruction_pack.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
         root = f"{safe_name}_reconstruction"
-        for name in ["original.png", "flat.png", "line_clean.png", "depth.png", "clay.png", "qc.json", "metadata.json"]:
+        for name in ["original.png", "flat.png", "line_clean.png", "depth.png", "qc.json", "metadata.json"]:
             path = _pack_dir(analysis_id) / name
             if path.exists():
                 z.write(path, f"{root}/{name}")
@@ -238,7 +227,7 @@ def pack_batch_zip(job_id: str) -> Path:
             safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in Path(result.original_filename).stem) or analysis_id
             error = "; ".join(pack.get("errors", {}).values())
             writer.writerow([result.original_filename, result.reconstruction_need, pack.get("status"), error])
-            for name in ["original.png", "flat.png", "line_clean.png", "depth.png", "clay.png", "qc.json", "metadata.json"]:
+            for name in ["original.png", "flat.png", "line_clean.png", "depth.png", "qc.json", "metadata.json"]:
                 path = _pack_dir(analysis_id) / name
                 if path.exists():
                     z.write(path, f"batch_{job_id}/{safe}/{name}")

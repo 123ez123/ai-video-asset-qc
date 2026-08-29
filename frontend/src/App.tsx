@@ -95,7 +95,6 @@ export default function App() {
       recon_flat: outputs.flat,
       recon_line_clean: outputs.line_clean,
       recon_depth: outputs.depth,
-      recon_clay: outputs.clay,
     };
   }, [selected]);
 

@@ -20,7 +20,6 @@ const assetNames: Record<string, string> = {
   flat: 'flat.png',
   line_clean: 'line_clean.png',
   depth: 'depth.png',
-  clay: 'clay.png',
   qc: 'qc.json',
 };
 
