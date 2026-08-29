@@ -20,7 +20,7 @@ export function ImageViewer({ result, packViews = {}, activeView, onViewChange }
   const packLabels = [
     ['recon_flat', '平涂图'],
     ['recon_line_clean', '线稿图'],
-    ['recon_depth', '明暗深度'],
+    ['recon_depth', '深度图'],
     ['recon_clay', '白模参考'],
   ] as const;
   const available = useMemo(() => [...views.filter(([key]) => result?.visualizations[key]), ...packLabels.filter(([key]) => packViews[key])], [result, packViews]);

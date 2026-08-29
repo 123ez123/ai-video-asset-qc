@@ -43,9 +43,11 @@ export type ReconstructionPack = {
   engine_version?: string;
   config_version?: string;
   depth_model?: string;
+  depth_info?: { kind?: string; model?: string; device?: string; max_side?: number; white_means?: string };
   device?: { id: string; label: string; available: boolean };
   outputs: Record<string, string>;
   errors?: Record<string, string>;
+  warnings?: Record<string, string>;
   zip?: string | null;
 };
 

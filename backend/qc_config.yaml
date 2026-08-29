@@ -38,8 +38,12 @@ normalization:
   exposure_bright_p50: 0.78
   temporal_bad: 0.025
 reconstruction:
-  config_version: 0.2.0-original-source
+  config_version: 0.3.0-ai-depth
   max_side: 2048
+  depth:
+    provider: depth_anything_v2_small_hf
+    max_side: 1024
+    fallback_to_reference: true
   need:
     optional_score: 75
     recommended_score: 55

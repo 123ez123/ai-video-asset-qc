@@ -64,18 +64,21 @@ def generate_pack(analysis_id: str) -> dict:
 
     outputs: dict[str, str] = {}
     errors: dict[str, str] = {}
+    warnings: dict[str, str] = {}
     device = detect_device()
     generated_depth = None
+    depth_info: dict = {}
     steps = [
         ("flat", "flat.png", lambda: flat.generate(rgb)),
         ("line_clean", "line_clean.png", lambda: line.generate(rgb)),
-        ("depth", "depth.png", lambda: depth.generate(rgb)),
+        ("depth", "depth.png", lambda: _generate_depth(rgb, cfg, warnings)),
     ]
     for key, filename, fn in steps:
         try:
             out = fn()
             if key == "depth":
-                generated_depth = out
+                generated_depth, depth_info = out
+                out = generated_depth
             save_png(pack_dir / filename, out)
             outputs[key] = f"/api/reconstruction/{analysis_id}/asset/{key}"
         except Exception as exc:
@@ -100,11 +103,13 @@ def generate_pack(analysis_id: str) -> dict:
         "engine_version": RECONSTRUCTION_ENGINE_VERSION,
         "config_version": config_version,
         "depth_model": DEPTH_MODEL_VERSION,
+        "depth_info": depth_info,
         "device": device,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "cache_key": cache_key,
         "outputs": outputs,
         "errors": errors,
+        "warnings": warnings,
         "zip": f"/api/reconstruction/{analysis_id}/zip" if outputs else None,
     }
     write_json(_metadata_path(analysis_id), metadata)
@@ -122,6 +127,27 @@ def _source_rgb(analysis_id: str, max_side: int):
         rgb, _ = decode_image(fallback.read_bytes())
         return rgb
     raise FileNotFoundError("original uploaded image not found")
+
+
+def _generate_depth(rgb, cfg: dict, warnings: dict[str, str]):
+    depth_cfg = cfg.get("reconstruction", {}).get("depth", {})
+    max_side = int(depth_cfg.get("max_side", 1024))
+    provider = str(depth_cfg.get("provider", "depth_anything_v2_small_hf"))
+    if provider == "depth_anything_v2_small_hf":
+        try:
+            return depth.generate_ai(rgb, max_side=max_side)
+        except Exception as exc:
+            if not depth_cfg.get("fallback_to_reference", True):
+                raise
+            # M1/Windows 首次下载模型、网络失败或设备不支持时，先回退到旧参考算法，避免整包中断。
+            warnings["depth"] = f"AI depth failed; used local reference depth. {exc}"
+    return depth.generate_reference(rgb), {
+        "kind": "local_luminance_reference",
+        "model": "opencv_luminance_depth_reference_v0.2",
+        "device": "cpu",
+        "max_side": max_side,
+        "white_means": "estimated_nearer_area_not_true_depth",
+    }
 
 
 def _write_pack_to_analysis(analysis_id: str, pack: dict) -> None:

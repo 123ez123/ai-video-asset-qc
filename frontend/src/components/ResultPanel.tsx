@@ -25,6 +25,7 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
   }
   const pack = result.reconstruction_pack as ReconstructionPack | undefined;
   const packStatus = pack?.status || (result.reconstruction_need === 'NONE' ? 'NOT_NEEDED' : 'NOT_STARTED');
+  const depthIsAi = pack?.depth_info?.kind === 'ai_relative_depth';
   async function handleGenerate() {
     setGenerating(true);
     try {
@@ -116,13 +117,13 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
                 {[
                   ['flat', '平涂'],
                   ['line_clean', '线稿'],
-                  ['depth', '明暗深度'],
+                  ['depth', depthIsAi ? 'AI 深度' : '明暗参考'],
                   ['clay', '白模参考'],
                 ].map(([key, label]) => pack.outputs[key] && (
                   <button key={key} onClick={() => onPreviewPack?.(`recon_${key}`)}>{label}</button>
                 ))}
               </div>
-              <small>深度和白模是本地参考图，不等于 AI 真深度。</small>
+              <small>{depthIsAi ? `深度模型：${pack.depth_info?.model} · ${pack.depth_info?.device}` : '当前使用本地明暗参考，未生成 AI 真深度。'}</small>
               <div className="pack-actions">
                 <button onClick={handleSaveFolder}><Download size={14} /> 保存到文件夹</button>
                 <button onClick={() => copyAsset(pack.outputs.flat || Object.values(pack.outputs)[0])}><Copy size={14} /> 复制图片</button>
@@ -138,6 +139,7 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
               </details>
               {saveState && <small>{saveState}</small>}
               {copyState && <small>{copyState}</small>}
+              {pack.warnings?.depth && <small>{pack.warnings.depth}</small>}
               {pack.errors && Object.keys(pack.errors).length > 0 && <small>部分生成失败：{Object.values(pack.errors).join('；')}</small>}
             </details>
           )}
@@ -149,5 +151,5 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
 }
 
 function downloadLabel(key: string) {
-  return { flat: '下载平涂', line_clean: '下载线稿', depth: '下载明暗深度', clay: '下载白模参考' }[key] || `下载 ${key}`;
+  return { flat: '下载平涂', line_clean: '下载线稿', depth: '下载深度图', clay: '下载白模参考' }[key] || `下载 ${key}`;
 }

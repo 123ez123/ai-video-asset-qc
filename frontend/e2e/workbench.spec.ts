@@ -64,10 +64,13 @@ test('browser can preview and download a reconstruction pack', async ({ page }) 
   await expect(page.getByText('重建参考图', { exact: true })).toBeVisible({ timeout: 20000 });
 
   const resultPanel = page.getByRole('complementary');
-  for (const name of ['平涂', '线稿', '明暗深度', '白模参考']) {
+  for (const name of ['平涂', '线稿', '白模参考']) {
     await resultPanel.getByRole('button', { name, exact: true }).click();
     await expect(resultPanel.getByRole('button', { name, exact: true })).toBeVisible();
   }
+  const depthButton = resultPanel.getByRole('button', { name: /AI 深度|明暗参考/ });
+  await depthButton.click();
+  await expect(depthButton).toBeVisible();
 
   const single = page.waitForEvent('download');
   await page.getByText('单张下载 / 备用 ZIP').click();

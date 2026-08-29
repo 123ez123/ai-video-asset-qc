@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import io
+import os
 import time
 import zipfile
+
+os.environ.setdefault("QC_DISABLE_AI_DEPTH", "1")
 
 import cv2
 import numpy as np
