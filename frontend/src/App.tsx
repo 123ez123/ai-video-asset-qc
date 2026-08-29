@@ -4,6 +4,7 @@ import { BatchTable } from './components/BatchTable';
 import { DropZone } from './components/DropZone';
 import { ImageViewer } from './components/ImageViewer';
 import { ResultPanel } from './components/ResultPanel';
+import { VideoDepthPanel } from './components/VideoDepthPanel';
 import { exportUrl, getBatch, getPackBatch, packBatchZipUrl, startBatch, startPackBatch, uploadMaster } from './lib/api';
 import { saveBatchPacksToFolder } from './lib/saveFolder';
 import { commonIssues, statusCounts } from './lib/summary';
@@ -129,6 +130,7 @@ export default function App() {
       <div className="layout">
         <div className="left">
           <DropZone files={files} master={master} running={running} onFiles={setFiles} onMaster={setMaster} onAnalyze={analyze} />
+          <VideoDepthPanel />
           <section className="stats">
             <div><strong>{results.length || files.length}</strong><span>图片</span></div>
             <div><strong>{counts.PASS}</strong><span>{statusLabel('PASS')}</span></div>

@@ -1,4 +1,4 @@
-import type { AnalysisResult, BatchResponse, ReconstructionPack } from '../types/qc';
+import type { AnalysisResult, BatchResponse, ReconstructionPack, VideoDepthJob } from '../types/qc';
 
 export async function uploadMaster(file: File, sceneId = 'default') {
   const form = new FormData();
@@ -71,4 +71,25 @@ export function packZipUrl(id: string) {
 
 export function packBatchZipUrl(jobId: string) {
   return `/api/reconstruction/batch/${jobId}/zip`;
+}
+
+export async function startVideoDepth(file: File): Promise<{ job_id: string; status: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('target_fps', '12');
+  form.append('max_len', '96');
+  form.append('max_res', '768');
+  const res = await fetch('/api/video-depth', { method: 'POST', body: form });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function getVideoDepth(jobId: string): Promise<VideoDepthJob> {
+  const res = await fetch(`/api/video-depth/${jobId}`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export function videoDepthDownloadUrl(jobId: string) {
+  return `/api/video-depth/${jobId}/download`;
 }

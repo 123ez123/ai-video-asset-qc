@@ -61,3 +61,15 @@ export type BatchResponse = {
   errors: { filename: string; error: string }[];
   results?: AnalysisResult[];
 };
+
+export type VideoDepthJob = {
+  job_id: string;
+  status: 'RUNNING' | 'DONE' | 'FAILED';
+  progress: number;
+  message: string;
+  filename: string;
+  created_at: string;
+  completed_at?: string | null;
+  error?: string | null;
+  meta: Record<string, number | string>;
+};

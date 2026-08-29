@@ -9,3 +9,9 @@ pytest==8.3.4
 httpx==0.28.1
 torch>=2.5.0
 transformers>=4.47.0
+torchvision>=0.20.0
+einops>=0.4.1
+easydict>=1.13
+imageio>=2.37.0
+imageio-ffmpeg>=0.6.0
+tqdm>=4.67.0
