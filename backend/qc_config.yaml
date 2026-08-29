@@ -1,0 +1,39 @@
+config_version: 0.1.2-delivery
+analysis:
+  max_side: 1024
+  thumbnail_side: 360
+  max_upload_megapixels: 80
+  max_upload_bytes: 104857600
+weights:
+  flat_noise: 0.2
+  noise_sigma: 0.1
+  high_frequency: 0.15
+  edge_halo: 0.15
+  brisque: 0.05
+  white_balance: 0.1
+  contrast: 0.1
+  exposure: 0.1
+  temporal: 0.05
+thresholds:
+  metric_pass: 85
+  metric_warning: 70
+  overall_pass: 85
+  overall_review: 70
+critical_rules:
+  flat_noise_min: 40
+  edge_halo_min: 35
+  exposure_clip_fail_pct: 8.0
+  high_frequency_min: 35
+normalization:
+  flat_noise_bad: 0.038
+  noise_sigma_bad: 0.075
+  high_frequency_bad: 0.145
+  edge_halo_bad: 0.1
+  brisque_bad: 80
+  white_balance_bad_delta: 0.16
+  contrast_target_rms: 0.24
+  contrast_low: 0.12
+  contrast_high: 0.39
+  exposure_dark_p50: 0.22
+  exposure_bright_p50: 0.78
+  temporal_bad: 0.025

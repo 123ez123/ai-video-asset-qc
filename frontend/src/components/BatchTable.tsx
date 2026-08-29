@@ -1,0 +1,76 @@
+import type { AnalysisResult } from '../types/qc';
+import { statusLabel } from '../lib/labels';
+
+type SortKey = 'overall_score' | 'status' | 'noise_sigma' | 'high_frequency' | 'edge_halo' | 'white_balance' | 'contrast' | 'exposure';
+
+export function BatchTable({
+  results,
+  selectedId,
+  onSelect,
+  sort,
+  onSort,
+  filter,
+  onFilter,
+}: {
+  results: AnalysisResult[];
+  selectedId?: string;
+  onSelect: (r: AnalysisResult) => void;
+  sort: SortKey;
+  onSort: (s: SortKey) => void;
+  filter: string;
+  onFilter: (f: string) => void;
+}) {
+  const order = { FAIL: 0, REVIEW: 1, PASS: 2 };
+  const shown = results
+    .filter((r) => filter === 'ALL' || r.status === filter)
+    .sort((a, b) => {
+      if (sort === 'status') return order[a.status] - order[b.status];
+      if (sort === 'overall_score') return a.overall_score - b.overall_score;
+      return Number(a.scores[sort] ?? 101) - Number(b.scores[sort] ?? 101);
+    });
+
+  return (
+    <section className="batch">
+      <div className="batch-actions">
+        <div className="segmented">
+          {(['ALL', 'PASS', 'REVIEW', 'FAIL'] as const).map((f) => (
+            <button key={f} className={filter === f ? 'active' : ''} onClick={() => onFilter(f)}>{statusLabel(f)}</button>
+          ))}
+        </div>
+        <select value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
+          <option value="overall_score">按总分排序</option>
+          <option value="status">按不通过优先</option>
+          <option value="noise_sigma">按噪声排序</option>
+          <option value="high_frequency">按碎纹理排序</option>
+          <option value="edge_halo">按光晕排序</option>
+          <option value="white_balance">按白平衡排序</option>
+          <option value="contrast">按对比度排序</option>
+          <option value="exposure">按曝光排序</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr><th>文件</th><th>总分</th><th>噪声</th><th>碎纹理</th><th>光晕</th><th>白平衡</th><th>对比度</th><th>曝光</th><th>状态</th></tr></thead>
+        <tbody>
+          {shown.map((r) => (
+            <tr key={r.analysis_id} className={selectedId === r.analysis_id ? 'selected' : ''} onClick={() => onSelect(r)}>
+              <td>{r.original_filename}</td>
+              <td>{r.overall_score}</td>
+              <td>{score(r, 'noise_sigma')}</td>
+              <td>{score(r, 'high_frequency')}</td>
+              <td>{score(r, 'edge_halo')}</td>
+              <td>{score(r, 'white_balance')}</td>
+              <td>{score(r, 'contrast')}</td>
+              <td>{score(r, 'exposure')}</td>
+              <td><span className={`pill ${r.status.toLowerCase()}`}>{statusLabel(r.status)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function score(r: AnalysisResult, key: string) {
+  const value = r.scores[key];
+  return value === null || value === undefined ? 'N/A' : Math.round(value);
+}
