@@ -98,17 +98,12 @@ def _infer_video_depth(frames: np.ndarray, fps: float) -> tuple[np.ndarray, dict
     from video_depth_anything.video_depth import VideoDepthAnything
 
     checkpoint = _ensure_checkpoint()
-    if torch.cuda.is_available():
-        device = "cuda"
-    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        device = "mps"
-    else:
-        device = "cpu"
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     model = VideoDepthAnything(encoder="vits", features=64, out_channels=[48, 96, 192, 384], metric=False)
     model.load_state_dict(torch.load(checkpoint, map_location="cpu"), strict=True)
     model = model.to(device).eval()
-    # Windows/NVIDIA 用 CUDA 半精度；Mac M1/M2 优先用 MPS 全精度；无显卡走 CPU，速度会慢。
-    depths, output_fps = model.infer_video_depth(frames, fps, input_size=518, device=device, fp32=(device != "cuda"))
+    # Windows/NVIDIA 用 CUDA 半精度；Mac MPS 目前缺少模型需要的算子，所以非 CUDA 统一走 CPU，慢但更稳。
+    depths, output_fps = model.infer_video_depth(frames, fps, input_size=518, device=device, fp32=(device == "cpu"))
     return depths, {"model": "Video-Depth-Anything-Small", "device": device, "fps": output_fps, "mode": "relative_depth_video"}
 
 
