@@ -76,7 +76,7 @@ test('browser can preview and download a reconstruction pack', async ({ page }) 
   await expect(page.getByText(/已复制图片|已复制图片地址|当前浏览器不支持复制|复制失败/)).toBeVisible();
 
   const pack = page.waitForEvent('download');
-  await page.getByRole('link', { name: /下载整包/ }).click();
+  await page.getByRole('link', { name: /备用 ZIP/ }).first().click();
   expect((await pack).suggestedFilename()).toMatch(/reconstruction_pack\.zip$/);
 });
 
@@ -94,9 +94,10 @@ test('browser can batch generate and download reconstruction packs', async ({ pa
   await expect(page.getByRole('cell', { name: '脏图_B.png' })).toBeVisible({ timeout: 25000 });
 
   await page.getByRole('button', { name: /批量生成重建包/ }).click();
-  await expect(page.getByRole('link', { name: /下载全部重建包/ })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: /保存全部到文件夹/ })).toBeVisible({ timeout: 30000 });
 
+  const batchExports = page.locator('section.recon-exports');
   const allPacks = page.waitForEvent('download');
-  await page.getByRole('link', { name: /下载全部重建包/ }).click();
+  await batchExports.getByRole('link', { name: /备用 ZIP/ }).click();
   expect((await allPacks).suggestedFilename()).toMatch(/reconstruction_packs\.zip$/);
 });

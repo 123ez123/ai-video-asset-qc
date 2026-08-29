@@ -5,6 +5,7 @@ import { DropZone } from './components/DropZone';
 import { ImageViewer } from './components/ImageViewer';
 import { ResultPanel } from './components/ResultPanel';
 import { exportUrl, getBatch, getPackBatch, packBatchZipUrl, startBatch, startPackBatch, uploadMaster } from './lib/api';
+import { saveBatchPacksToFolder } from './lib/saveFolder';
 import { commonIssues, statusCounts } from './lib/summary';
 import type { AnalysisResult } from './types/qc';
 import { statusLabel } from './lib/labels';
@@ -30,6 +31,7 @@ export default function App() {
   const [packTotal, setPackTotal] = useState(0);
   const [packDone, setPackDone] = useState(0);
   const [packRunning, setPackRunning] = useState(false);
+  const [folderState, setFolderState] = useState('');
   const sceneId = useMemo(() => `ui-${crypto.randomUUID()}`, []);
   const counts = statusCounts(results);
   const issues = commonIssues(results);
@@ -113,6 +115,16 @@ export default function App() {
     }
   }
 
+  async function saveAllPacks() {
+    setFolderState('正在保存');
+    try {
+      const count = await saveBatchPacksToFolder(results);
+      setFolderState(count ? `已保存 ${count} 个文件夹` : '还没有可保存的重建包');
+    } catch (err) {
+      setFolderState(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   return (
     <main>
       <div className="layout">
@@ -140,7 +152,9 @@ export default function App() {
           {jobId && !running && (
             <section className="exports recon-exports">
               <button onClick={generateNeededPacks} disabled={packRunning}><Download size={16} /> 批量生成重建包</button>
-              {packJobId && !packRunning && <a href={packBatchZipUrl(packJobId)}><Download size={16} /> 下载全部重建包</a>}
+              {packJobId && !packRunning && <button onClick={saveAllPacks}><Download size={16} /> 保存全部到文件夹</button>}
+              {packJobId && !packRunning && <a href={packBatchZipUrl(packJobId)}><Download size={16} /> 备用 ZIP</a>}
+              {folderState && <small>{folderState}</small>}
             </section>
           )}
           {packRunning && <div className="progress"><span style={{ width: `${packTotal ? (packDone / packTotal) * 100 : 0}%` }} /><b>生成重建包 {packDone} / {packTotal}</b></div>}

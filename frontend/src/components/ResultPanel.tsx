@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Copy, Download, Info, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { generatePack, getAnalysis, packZipUrl } from '../lib/api';
+import { savePackToFolder } from '../lib/saveFolder';
 import type { AnalysisResult, MetricResult, ReconstructionPack } from '../types/qc';
 import { statusLabel } from '../lib/labels';
 
@@ -13,6 +14,7 @@ function metricIcon(metric: MetricResult) {
 export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?: AnalysisResult; onResultUpdate?: (result: AnalysisResult) => void; onPreviewPack?: (view: string) => void }) {
   const [generating, setGenerating] = useState(false);
   const [copyState, setCopyState] = useState('');
+  const [saveState, setSaveState] = useState('');
   if (!result) {
     return (
       <aside className="panel muted">
@@ -48,6 +50,16 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
       }
     } catch {
       setCopyState('复制失败，请使用下载');
+    }
+  }
+  async function handleSaveFolder() {
+    if (!result) return;
+    setSaveState('正在保存');
+    try {
+      await savePackToFolder(result);
+      setSaveState('已保存到文件夹');
+    } catch (err) {
+      setSaveState(err instanceof Error ? err.message : String(err));
     }
   }
   return (
@@ -111,12 +123,14 @@ export function ResultPanel({ result, onResultUpdate, onPreviewPack }: { result?
                 ))}
               </div>
               <div className="pack-actions">
+                <button onClick={handleSaveFolder}><Download size={14} /> 保存到文件夹</button>
                 {Object.entries(pack.outputs).map(([key, url]) => (
                   <a key={key} href={url} download><Download size={14} /> {downloadLabel(key)}</a>
                 ))}
-                <a href={packZipUrl(result.analysis_id)}><Download size={14} /> 下载整包</a>
+                <a href={packZipUrl(result.analysis_id)}><Download size={14} /> 备用 ZIP</a>
                 <button onClick={() => copyAsset(pack.outputs.flat || Object.values(pack.outputs)[0])}><Copy size={14} /> 复制图片</button>
               </div>
+              {saveState && <small>{saveState}</small>}
               {copyState && <small>{copyState}</small>}
               {pack.errors && Object.keys(pack.errors).length > 0 && <small>部分生成失败：{Object.values(pack.errors).join('；')}</small>}
             </details>
