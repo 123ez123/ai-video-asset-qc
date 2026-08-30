@@ -1,4 +1,4 @@
-config_version: 0.1.2-delivery
+config_version: 0.1.3-render-tolerance
 analysis:
   max_side: 1024
   thumbnail_side: 360

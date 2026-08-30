@@ -20,24 +20,46 @@ def apply_status(overall: float, metrics: list[MetricResult], cfg: dict) -> tupl
     risks: list[Risk] = []
     for key, min_score, label in [
         ("flat_noise", rules["flat_noise_min"], "FLAT_NOISE_CRITICAL"),
-        ("edge_halo", rules["edge_halo_min"], "EDGE_HALO_CRITICAL"),
         ("high_frequency", rules["high_frequency_min"], "HIGH_FREQUENCY_CRITICAL"),
     ]:
         metric = by_key.get(key)
         if metric and metric.score is not None and metric.score < min_score:
             risks.append(Risk(type=label, severity="HIGH", message=f"严重问题：{metric.label} 分数低于硬性阈值（{metric.score:.1f}）"))
+    edge_halo = by_key.get("edge_halo")
+    if edge_halo and edge_halo.score is not None and edge_halo.score < rules["edge_halo_min"]:
+        severity = "MEDIUM" if _looks_like_clean_render(by_key, overall) else "HIGH"
+        prefix = "需复查" if severity == "MEDIUM" else "严重问题"
+        risks.append(Risk(type="EDGE_HALO_CRITICAL", severity=severity, message=f"{prefix}：{edge_halo.label} 分数低于硬性阈值（{edge_halo.score:.1f}）"))
     exposure = by_key.get("exposure")
     if exposure and exposure.evidence:
         clips = [float(x) for x in re.findall(r"裁切：([0-9.]+)%", exposure.evidence)]
         if clips and max(clips) >= float(rules["exposure_clip_fail_pct"]):
             risks.append(Risk(type="EXPOSURE_CLIPPING_CRITICAL", severity="HIGH", message=f"严重问题：曝光裁切达到 {max(clips):.2f}%"))
-    if risks:
+    if any(r.severity == "HIGH" for r in risks):
         return "FAIL", risks
+    if risks:
+        return "REVIEW", risks
     if overall >= cfg["thresholds"]["overall_pass"]:
         return "PASS", risks
     if overall >= cfg["thresholds"]["overall_review"]:
         return "REVIEW", risks
     return "FAIL", risks
+
+
+def _looks_like_clean_render(by_key: dict[str, MetricResult], overall: float) -> bool:
+    """干净 3D/插画常有很强的窗框、金属、家具边缘；不能只因强边缘一票否决。"""
+    def score(key: str, fallback: float = 0.0) -> float:
+        metric = by_key.get(key)
+        return float(metric.score) if metric and metric.score is not None else fallback
+
+    return (
+        overall >= 60
+        and score("flat_noise") >= 80
+        and score("noise_sigma") >= 85
+        and score("contrast") >= 85
+        and score("exposure") >= 85
+        and score("high_frequency") >= 35
+    )
 
 
 def categories(metrics: list[MetricResult]) -> dict[str, float]:
